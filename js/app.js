@@ -1,5 +1,7 @@
 'use strict';
-const API = 'https://gnomon.network/v1';
+// Same-origin proxy (api/gnomon.js di Vercel) — browser tidak fetch langsung
+// ke gnomon.network lagi, karena di HP Jamaludin itu gagal (jaringan/CORS).
+const API = '/api/gnomon?path=';
 const CACHE_MS = 3 * 60 * 1000;
 const cache = new Map(); // url -> {at, data}
 let current = null; // {address, name, binStep, cols, priceX, priceY, pace, recordedHours, fetchedAt}
@@ -11,12 +13,12 @@ const fmtPct = v => v == null || isNaN(v) ? '—' : v.toFixed(1).replace('.', ',
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 async function apiGet(path, force) {
-  const url = API + path;
+  const url = API + encodeURIComponent(path);
   const hit = cache.get(url);
   if (!force && hit && Date.now() - hit.at < CACHE_MS) return hit.data;
   let res;
   try { res = await fetch(url); }
-  catch (e) { throw new Error('Tidak bisa menghubungi API Gnomon (jaringan/CORS). Coba lagi sebentar.'); }
+  catch (e) { throw new Error('Tidak bisa menghubungi server Lensa Fee. Cek koneksi, lalu coba lagi sebentar.'); }
   let data = null;
   try { data = await res.json(); } catch (e) { /* bukan JSON */ }
   if (!res.ok || !data || data.ok === false) {

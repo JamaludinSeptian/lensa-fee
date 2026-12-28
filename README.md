@@ -10,4 +10,7 @@ Plus form catat hasil close (tiga angka terisi otomatis, hasil aktual wallet, ri
 
 Tanpa wallet, tanpa transaksi, tanpa entry otomatis. Data pihak ketiga gratis tanpa SLA; angka lensa bukan penentu entry.
 
-Statis, tanpa build: `index.html` + `css/` + `js/`. Deploy Vercel preset Other, root `./`.
+Statis, tanpa build: `index.html` + `css/` + `js/`, plus `api/gnomon.js` — proxy
+same-origin (allowlist ketat) yang meneruskan endpoint Gnomon yang dipakai app,
+karena fetch langsung dari browser HP ke gnomon.network gagal (jaringan/CORS).
+Deploy Vercel preset Other, root `./`.
