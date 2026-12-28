@@ -11,7 +11,10 @@
  * diteruskan, divalidasi regex ketat (allowlist path, alamat base58,
  * query terbatas). Di luar itu: 400.
  */
-const UPSTREAM = 'https://gnomon.network/v1';
+// www, bukan apex: sertifikat TLS Gnomon tidak cocok untuk gnomon.network
+// (ERR_TLS_CERT_ALTNAME_INVALID dari Vercel, 29 Des 2026) — itu pula yang
+// membuat fetch langsung dari browser HP gagal, bukan CORS (ACAO: * ada).
+const UPSTREAM = 'https://www.gnomon.network/v1';
 const ADDR = '[1-9A-HJ-NP-Za-km-z]{32,44}';
 
 // [regex path+query yang diizinkan, cache s-maxage detik]
