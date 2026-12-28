@@ -51,16 +51,26 @@ module.exports = async (req, res) => {
     });
   }
 
-  let upstream;
-  try {
-    upstream = await fetch(UPSTREAM + path, {
-      headers: { Accept: 'application/json', 'User-Agent': 'lensa-fee-proxy/1.0' },
-      signal: AbortSignal.timeout(15000),
-    });
-  } catch (e) {
+  let upstream = null, lastErr = null;
+  for (let attempt = 0; attempt < 2 && !upstream; attempt++) {
+    try {
+      upstream = await fetch(UPSTREAM + path, {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'Mozilla/5.0 (compatible; lensa-fee-proxy/1.0)',
+          Origin: 'https://gnomon.network',
+          Referer: 'https://gnomon.network/api',
+        },
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (e) { lastErr = e; }
+  }
+  if (!upstream) {
+    const code = (lastErr && lastErr.cause && lastErr.cause.code) || (lastErr && lastErr.name) || 'unknown';
     return sendJson(res, 502, {
       ok: false,
       error: 'Server Lensa Fee tidak bisa menghubungi API Gnomon. Coba lagi sebentar.',
+      detail: String(code),
     });
   }
 
