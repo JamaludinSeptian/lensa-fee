@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lensa Fee — DLMM Meteora</title>
+<meta name="description" content="Tiga angka fee per bin dari Gnomon buat nilai pool DLMM sebelum masuk: fee di dalam range, pace, pita bin yang dibayar.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">🔭 Lensa Fee</div>
+  <div class="tag">fee per bin DLMM, bukan volume etalase</div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Pilih pool</h2>
+    <div class="row">
+      <input id="addrInput" type="text" placeholder="Tempel alamat pool DLMM…" autocomplete="off" spellcheck="false">
+      <button id="loadBtn" class="primary">Lihat Lensa</button>
+    </div>
+    <div class="row small">
+      <span class="muted">atau dari pool teratas Gnomon:</span>
+      <select id="sortSel">
+        <option value="fees">Fee 24j terbesar</option>
+        <option value="fee_tvl">Fee/TVL tertinggi</option>
+        <option value="volume">Volume terbesar</option>
+        <option value="tvl">TVL terbesar</option>
+      </select>
+      <button id="topRefresh">↻</button>
+    </div>
+    <div id="topList" class="top-list"><p class="muted">Memuat daftar pool…</p></div>
+    <p id="errBox" class="err" hidden></p>
+  </section>
+
+  <section id="lensCard" class="card" hidden>
+    <div class="pool-head">
+      <div>
+        <h2 id="poolName">—</h2>
+        <div id="poolMeta" class="muted small"></div>
+        <div id="poolFlags" class="flags"></div>
+      </div>
+      <div class="pool-side">
+        <div id="dataTime" class="muted small"></div>
+        <button id="refreshBtn">↻ Refresh data</button>
+      </div>
+    </div>
+
+    <div class="range-ctl">
+      <label for="rangeSlider">Range rencana: <strong id="rangeLabel">−55%</strong>
+        <span class="muted" id="rangeBinsLabel"></span></label>
+      <input id="rangeSlider" type="range" min="-90" max="-10" step="1" value="-55">
+      <div class="range-scale muted small"><span>−90%</span><span>−55% patokan</span><span>−10%</span></div>
+    </div>
+
+    <div class="big3">
+      <div class="big">
+        <div class="big-label">Fee di dalam range</div>
+        <div class="big-num" id="feeInRange6">—</div>
+        <div class="big-sub" id="feeInRange1">1 jam terakhir: —</div>
+        <div class="big-note">dari total fee 6 jam terakhir</div>
+      </div>
+      <div class="big">
+        <div class="big-label">Pace sekarang</div>
+        <div class="big-num" id="paceNum">—</div>
+        <div class="big-sub" id="paceSub">—</div>
+        <div class="big-note">storm kalau ≥ 4× biasanya</div>
+      </div>
+      <div class="big">
+        <div class="big-label">Pita bin dibayar</div>
+        <div class="big-num" id="bandNum">—</div>
+        <div class="big-sub" id="bandSub">—</div>
+        <div class="big-note">bin terjauh di bawah harga aktif, 6 jam</div>
+      </div>
+    </div>
+
+    <h3>Distribusi fee 6 jam terakhir per pita bin</h3>
+    <div id="distBars"></div>
+    <p class="muted small" id="distNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>2. Catat hasil close</h2>
+    <p class="muted small">Tiga angka lensa terakhir terisi otomatis. Catat hasil aktual wallet tiap close — seminggu data buat nilai edge-nya pakai bukti.</p>
+    <form id="recForm">
+      <div class="grid">
+        <label>Pool / token<input id="rPool" type="text" placeholder="TAPP-SOL"></label>
+        <label>Range %<input id="rRange" type="number" step="any" placeholder="-55"></label>
+        <label>Fee di range 6j %<input id="rFee6" type="number" step="any"></label>
+        <label>Fee di range 1j %<input id="rFee1" type="number" step="any"></label>
+        <label>Pace ×<input id="rPace" type="number" step="any"></label>
+        <label>Pita bin<input id="rBand" type="number" step="any" placeholder="-24"></label>
+        <label>Hasil aktual SOL<input id="rSol" type="number" step="any" placeholder="0.12 / -0.05"></label>
+        <label>Hasil aktual USD<input id="rUsd" type="number" step="any" placeholder="7.5"></label>
+        <label class="wide">Catatan<input id="rNote" type="text" placeholder="exit 12 menit, fee deras…"></label>
+      </div>
+      <button type="submit" class="primary">Simpan catatan</button>
+      <span id="recMsg" class="muted small"></span>
+    </form>
+    <div class="row small" style="margin-top:14px">
+      <strong>Riwayat</strong><span id="recCount" class="muted"></span>
+      <span class="spacer"></span>
+      <button id="csvBtn">Ekspor CSV</button>
+    </div>
+    <div class="table-wrap"><table id="recTable">
+      <thead><tr><th>Waktu</th><th>Pool</th><th>Range</th><th>Fee6j</th><th>Pace</th><th>Pita</th><th>SOL</th><th>USD</th><th>Catatan</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p id="recEmpty" class="muted small">Belum ada catatan. Close pertama lu jadi baris pertama.</p>
+  </section>
+
+  <footer class="muted small">
+    Data: API publik Gnomon (gnomon.network), gratis tanpa key, tanpa jaminan ketersediaan (tanpa SLA) —
+    format bisa berubah dan jam tercatat pool muda bisa &lt; 24 jam. Tiga angka ini lensa baca buat
+    pertimbangan, <strong>bukan penentu entry</strong>. Keputusan masuk, ukuran, dan exit tetap di tangan lu.
+    Tanpa wallet, tanpa transaksi, tanpa entry otomatis.
+  </footer>
+</main>
+<script src="js/app.js"></script>
+</body>
+</html>
