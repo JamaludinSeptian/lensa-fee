@@ -11,10 +11,13 @@
  * diteruskan, divalidasi regex ketat (allowlist path, alamat base58,
  * query terbatas). Di luar itu: 400.
  */
-// www, bukan apex: sertifikat TLS Gnomon tidak cocok untuk gnomon.network
-// (ERR_TLS_CERT_ALTNAME_INVALID dari Vercel, 29 Des 2026) — itu pula yang
-// membuat fetch langsung dari browser HP gagal, bukan CORS (ACAO: * ada).
-const UPSTREAM = 'https://www.gnomon.network/v1';
+// Diagnosis 29 Des 2026: bukan CORS (API mengirim access-control-allow-origin: *).
+// Backend Railway Gnomon mati ("Application not found" di domain *.up.railway.app),
+// domain custom menyajikan sertifikat fallback sehingga TLS gagal
+// ERR_TLS_CERT_ALTNAME_INVALID — itu yang membuat fetch dari browser HP gagal.
+// Proxy mencoba apex lalu www dengan TLS ketat; begitu Gnomon hidup lagi,
+// Lensa Fee pulih sendiri tanpa perubahan.
+const UPSTREAMS = ['https://gnomon.network/v1', 'https://www.gnomon.network/v1'];
 const ADDR = '[1-9A-HJ-NP-Za-km-z]{32,44}';
 
 // [regex path+query yang diizinkan, cache s-maxage detik]
@@ -55,9 +58,10 @@ module.exports = async (req, res) => {
   }
 
   let upstream = null, lastErr = null;
-  for (let attempt = 0; attempt < 2 && !upstream; attempt++) {
+  for (const base of UPSTREAMS) {
+    if (upstream) break;
     try {
-      upstream = await fetch(UPSTREAM + path, {
+      upstream = await fetch(base + path, {
         headers: {
           Accept: 'application/json',
           'User-Agent': 'Mozilla/5.0 (compatible; lensa-fee-proxy/1.0)',
@@ -72,7 +76,7 @@ module.exports = async (req, res) => {
     const code = (lastErr && lastErr.cause && lastErr.cause.code) || (lastErr && lastErr.name) || 'unknown';
     return sendJson(res, 502, {
       ok: false,
-      error: 'Server Lensa Fee tidak bisa menghubungi API Gnomon. Coba lagi sebentar.',
+      error: 'API Gnomon sedang tidak bisa dihubungi (server mereka bermasalah). Coba lagi nanti.',
       detail: String(code),
     });
   }
